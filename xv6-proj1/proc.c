@@ -139,6 +139,8 @@ userinit(void)
   p->tf->esp = PGSIZE;
   p->tf->eip = 0;  // beginning of initcode.S
 
+  p->priority = 5;
+
   safestrcpy(p->name, "initcode", sizeof(p->name));
   p->cwd = namei("/");
 
@@ -199,6 +201,8 @@ fork(void)
   np->sz = curproc->sz;
   np->parent = curproc;
   *np->tf = *curproc->tf;
+
+  np->priority = curproc->priority;
 
   // Clear %eax so that fork returns 0 in the child.
   np->tf->eax = 0;
@@ -543,7 +547,15 @@ setnice(int pid, int nice)
     acquire(&ptable.lock);
 
     /* ******************** */
-    /* * WRITE YOUR CODE    */
+    
+    for(p = ptable.proc; p < &ptable.proc[NPROC]; p++){
+        if(p->pid == pid){
+            p->priority = nice;
+            release(&ptable.lock);
+            return 0;
+        }
+    }
+
     /* ******************** */
 
     release(&ptable.lock);
@@ -557,7 +569,14 @@ getnice(int pid)
     acquire(&ptable.lock);
     
     /* ******************** */
-    /* * WRITE YOUR CODE    */
+    
+    for(p = ptable.proc; p < &ptable.proc[NPROC]; p++){
+        if(p->pid == pid){
+            release(&ptable.lock);
+            return p->priority;
+        }
+    }
+
     /* ******************** */
 
     release(&ptable.lock);
@@ -572,7 +591,24 @@ ps(void)
     cprintf("name\tpid\tppid\tmem\tprio\tstate\n");
 
     /* ******************** */
-    /* * WRITE YOUR CODE    */
+    
+    char *states[] = {
+        "UNUSED",
+        "EMBRYO",
+        "SLEEPING",
+        "RUNNABLE",
+        "RUNNING",
+        "ZOMBIE"
+    };
+
+
+    for(p = ptable.proc; p < &ptable.proc[NPROC]; p++){
+        if(p->parent == 0 && (p->state == 2 || p->state == 3 || p->state == 4))
+	    cprintf("%s\t%d\t%d\t%d\t%d\t%s\n", p->name, p->pid, -1, p->sz, p->priority, states[p->state]);
+	if(p->parent != 0 && (p->state == 2 || p->state == 3 || p->state == 4))
+            cprintf("%s\t%d\t%d\t%d\t%d\t%s\n", p->name, p->pid, p->parent->pid, p->sz, p->priority, states[p->state]);
+    }
+
     /* ******************** */
 
     release(&ptable.lock);
