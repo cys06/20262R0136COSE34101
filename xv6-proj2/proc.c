@@ -335,6 +335,8 @@ scheduler(void)
   struct proc *p;
   struct cpu *c = mycpu();
   c->proc = 0;
+
+  struct proc *ready_queue[NPROC];
   
   for(;;){
     // Enable interrupts on this processor.
