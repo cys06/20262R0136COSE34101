@@ -231,8 +231,25 @@ fork(void)
   acquire(&ptable.lock);
 
   np->state = RUNNABLE;
+  
+  
+  int j = ready_queue.count - 1;
+
+  while(j >= 0){
+          if((np->priority < ready_queue.queue[j]->priority) || ((np->priority == ready_queue.queue[j]->priority) && (np->pid > ready_queue.queue[j]->pid))){
+                  ready_queue.queue[j + 1] = ready_queue.queue[j];
+                  j--;
+          }
+          else
+                  break;
+          }
+  ready_queue.queue[j + 1] = np;
+  ready_queue.count++;
+
 
   release(&ptable.lock);
+  
+  yield();
 
   return pid;
 }
