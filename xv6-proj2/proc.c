@@ -406,6 +406,21 @@ yield(void)
 {
   acquire(&ptable.lock);  //DOC: yieldlock
   myproc()->state = RUNNABLE;
+
+  int i = ready_queue.count - 1;
+
+  while(i >= 0){
+	  if((myproc()->priority < ready_queue.queue[i]->priority) || ((myproc()->priority == ready_queue.queue[i]->priority) && (myproc()->pid > ready_queue.queue[i]->pid))){
+		  ready_queue.queue[i + 1] = ready_queue.queue[i];
+		  i--;
+	  }
+	  else
+		  break;
+	  }
+  ready_queue.queue[i + 1] = myproc();
+  ready_queue.count++;
+
+
   sched();
   release(&ptable.lock);
 }
