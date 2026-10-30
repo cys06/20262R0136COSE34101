@@ -158,6 +158,9 @@ userinit(void)
 
   p->state = RUNNABLE;
 
+  ready_queue.queue[ready_queue.count] = p;
+  ready_queue.count++;
+
   release(&ptable.lock);
 }
 
@@ -365,6 +368,11 @@ scheduler(void)
 
     // Loop over process table looking for process to run.
     acquire(&ptable.lock);
+
+    if(ready_queue.count == 0){
+	    release(&ptable.lock);
+	    continue;
+    }
     
     p = ready_queue.queue[0];
 
@@ -385,7 +393,6 @@ scheduler(void)
       // Process is done running for now.
       // It should have changed its p->state before coming back.
     c->proc = 0;
-    }
     release(&ptable.lock);
 
   }
@@ -547,15 +554,41 @@ int
 kill(int pid)
 {
   struct proc *p;
+  int i;
+  int rela_chan = 0;
 
   acquire(&ptable.lock);
   for(p = ptable.proc; p < &ptable.proc[NPROC]; p++){
     if(p->pid == pid){
       p->killed = 1;
       // Wake process from sleep if necessary.
-      if(p->state == SLEEPING)
+      if(p->state == SLEEPING){
         p->state = RUNNABLE;
+
+	i = ready_queue.count - 1;
+
+        while(i >= 0){
+                if((p->priority < ready_queue.queue[i]->priority) || ((p->priority == ready_queue.queue[i]->priority) && (p->pid > ready_queue.queue[i]->pid))){
+                        ready_queue.queue[i + 1] = ready_queue.queue[i];
+                        i--;
+                }
+                else
+                        break;
+        }
+        ready_queue.queue[i + 1] = p;
+	ready_queue.count++;
+
+	if(i + 1 == 0 && myproc() != 0){
+		if((p->priority < myproc()->priority) || ((p->priority == myproc()->priority) && (p->pid > myproc()->pid)))
+			rela_chan = 1;
+      }
+      }
+
       release(&ptable.lock);
+
+      if(rela_chan)
+	      yield();
+
       return 0;
     }
   }
@@ -647,7 +680,7 @@ setnice(int pid, int nice)
               p->priority = nice;
       }
       if(ready_queue.count > 0)
-      	      if(ready_queue.queue[0]->priority < myproc()->priority || (ready_queue.queue[0]->priority == myproc()->priority) && ready_queue.queue[0]->pid > myproc()->pid)
+      	      if(ready_queue.queue[0]->priority < myproc()->priority || ((ready_queue.queue[0]->priority == myproc()->priority) && (ready_queue.queue[0]->pid > myproc()->pid)))
 	              rela_chan = 1;
 
       release(&ptable.lock);
