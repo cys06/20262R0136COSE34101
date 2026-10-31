@@ -36,6 +36,8 @@ idtinit(void)
 void
 trap(struct trapframe *tf)
 {
+  int rela_chan = 0;
+
   if(tf->trapno == T_SYSCALL){
     if(myproc()->killed)
       exit();
@@ -57,18 +59,18 @@ trap(struct trapframe *tf)
     lapiceoi();
     break;
   case T_IRQ0 + IRQ_IDE:
-    ideintr();
+    rela_chan = ideintr();
     lapiceoi();
     break;
   case T_IRQ0 + IRQ_IDE+1:
     // Bochs generates spurious IDE1 interrupts.
     break;
   case T_IRQ0 + IRQ_KBD:
-    kbdintr();
+    rela_chan = kbdintr();
     lapiceoi();
     break;
   case T_IRQ0 + IRQ_COM1:
-    uartintr();
+    rela_chan = uartintr();
     lapiceoi();
     break;
   case T_IRQ0 + 7:
@@ -105,6 +107,9 @@ trap(struct trapframe *tf)
   //if(myproc() && myproc()->state == RUNNING &&
   //   tf->trapno == T_IRQ0+IRQ_TIMER)
   //  yield();
+  
+  if(rela_chan && myproc() && myproc()->state == RUNNING)
+	  yield();
 
   // Check if the process has been killed since we yielded
   if(myproc() && myproc()->killed && (tf->cs&3) == DPL_USER)

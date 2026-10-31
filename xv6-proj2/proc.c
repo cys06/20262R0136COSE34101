@@ -195,6 +195,8 @@ fork(void)
   struct proc *np;
   struct proc *curproc = myproc();
 
+  int rela_chan = 0;
+
   // Allocate process.
   if((np = allocproc()) == 0){
     return -1;
@@ -249,10 +251,17 @@ fork(void)
   ready_queue.queue[j + 1] = np;
   ready_queue.count++;
 
+  
+  if(j + 1 == 0){
+	  if((np->priority < curproc->priority) || ((np->priority == curproc->priority) && (np->pid > curproc->pid)))
+		  rela_chan = 1;
+  
+  }
 
   release(&ptable.lock);
   
-  yield();
+  if(rela_chan)
+	  yield();
 
   return pid;
 }
@@ -539,12 +548,35 @@ wakeup1(void *chan)
 }
 
 // Wake up all processes sleeping on chan.
-void
+int
 wakeup(void *chan)
 {
+  struct proc *old_head;
+  struct proc *new_head;
+  struct proc *curproc = myproc();
+  int rela_chan = 0;
+
   acquire(&ptable.lock);
+
+  if(ready_queue.count > 0)
+	  old_head = ready_queue.queue[0];
+  else
+	  old_head = 0;
+
   wakeup1(chan);
+
+  if(ready_queue.count > 0)
+          new_head = ready_queue.queue[0];
+  else
+          new_head = 0;
+
+  if(new_head != 0 && new_head != old_head && curproc != 0 && curproc->state == RUNNING)
+	  if((new_head->priority < curproc->priority) || ((new_head->priority == curproc->priority) && (new_head->pid > curproc->pid)))
+		  rela_chan = 1;
+
   release(&ptable.lock);
+
+  return rela_chan;
 }
 
 // Kill the process with the given pid.

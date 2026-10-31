@@ -146,6 +146,7 @@ void
 end_op(void)
 {
   int do_commit = 0;
+  int rela_chan = 0;
 
   acquire(&log.lock);
   log.outstanding -= 1;
@@ -158,7 +159,8 @@ end_op(void)
     // begin_op() may be waiting for log space,
     // and decrementing log.outstanding has decreased
     // the amount of reserved space.
-    wakeup(&log);
+    if(wakeup(&log))
+	    rela_chan = 1;
   }
   release(&log.lock);
 
@@ -168,9 +170,12 @@ end_op(void)
     commit();
     acquire(&log.lock);
     log.committing = 0;
-    wakeup(&log);
+    if(wakeup(&log))
+	    rela_chan = 1;
     release(&log.lock);
   }
+  if(rela_chan)
+	  yield();
 }
 
 // Copy modified blocks from cache to log.

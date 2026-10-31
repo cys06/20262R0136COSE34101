@@ -100,17 +100,18 @@ idestart(struct buf *b)
 }
 
 // Interrupt handler.
-void
+int
 ideintr(void)
 {
   struct buf *b;
+  int rela_chan = 0;
 
   // First queued buffer is the active request.
   acquire(&idelock);
 
   if((b = idequeue) == 0){
     release(&idelock);
-    return;
+    return 0;
   }
   idequeue = b->qnext;
 
@@ -121,13 +122,15 @@ ideintr(void)
   // Wake process waiting for this buf.
   b->flags |= B_VALID;
   b->flags &= ~B_DIRTY;
-  wakeup(b);
+  rela_chan = wakeup(b);
 
   // Start disk on next buf in queue.
   if(idequeue != 0)
     idestart(idequeue);
 
   release(&idelock);
+
+  return rela_chan;
 }
 
 //PAGEBREAK!

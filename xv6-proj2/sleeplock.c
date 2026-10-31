@@ -34,11 +34,16 @@ acquiresleep(struct sleeplock *lk)
 void
 releasesleep(struct sleeplock *lk)
 {
+  int rela_chan = 0;
+	
   acquire(&lk->lk);
   lk->locked = 0;
   lk->pid = 0;
-  wakeup(lk);
+  rela_chan = wakeup(lk);
   release(&lk->lk);
+
+  if(rela_chan)
+	  yield();
 }
 
 int

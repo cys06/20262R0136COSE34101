@@ -59,19 +59,23 @@ pipealloc(struct file **f0, struct file **f1)
 void
 pipeclose(struct pipe *p, int writable)
 {
+  int rela_chan = 0;
+	
   acquire(&p->lock);
   if(writable){
     p->writeopen = 0;
-    wakeup(&p->nread);
+    rela_chan = wakeup(&p->nread);
   } else {
     p->readopen = 0;
-    wakeup(&p->nwrite);
+    rela_chan = wakeup(&p->nwrite);
   }
   if(p->readopen == 0 && p->writeopen == 0){
     release(&p->lock);
     kfree((char*)p);
   } else
     release(&p->lock);
+  if(rela_chan)
+	  yield();
 }
 
 //PAGEBREAK: 40
@@ -79,6 +83,7 @@ int
 pipewrite(struct pipe *p, char *addr, int n)
 {
   int i;
+  int rela_chan = 0;
 
   acquire(&p->lock);
   for(i = 0; i < n; i++){
@@ -92,8 +97,12 @@ pipewrite(struct pipe *p, char *addr, int n)
     }
     p->data[p->nwrite++ % PIPESIZE] = addr[i];
   }
-  wakeup(&p->nread);  //DOC: pipewrite-wakeup1
+  rela_chan = wakeup(&p->nread);  //DOC: pipewrite-wakeup1
   release(&p->lock);
+
+  if(rela_chan)
+	  yield();
+
   return n;
 }
 
@@ -101,6 +110,7 @@ int
 piperead(struct pipe *p, char *addr, int n)
 {
   int i;
+  int rela_chan = 0;
 
   acquire(&p->lock);
   while(p->nread == p->nwrite && p->writeopen){  //DOC: pipe-empty
@@ -115,7 +125,11 @@ piperead(struct pipe *p, char *addr, int n)
       break;
     addr[i] = p->data[p->nread++ % PIPESIZE];
   }
-  wakeup(&p->nwrite);  //DOC: piperead-wakeup
+  rela_chan = wakeup(&p->nwrite);  //DOC: piperead-wakeup
   release(&p->lock);
+
+  if(rela_chan)
+	  yield();
+
   return i;
 }

@@ -19,7 +19,7 @@ void            bwrite(struct buf*);
 // console.c
 void            consoleinit(void);
 void            cprintf(char*, ...);
-void            consoleintr(int(*)(void));
+int            consoleintr(int(*)(void));
 void            panic(char*) __attribute__((noreturn));
 
 // exec.c
@@ -55,7 +55,7 @@ int             writei(struct inode*, char*, uint, uint);
 
 // ide.c
 void            ideinit(void);
-void            ideintr(void);
+int            ideintr(void);
 void            iderw(struct buf*);
 
 // ioapic.c
@@ -70,7 +70,7 @@ void            kinit1(void*, void*);
 void            kinit2(void*, void*);
 
 // kbd.c
-void            kbdintr(void);
+int            kbdintr(void);
 
 // lapic.c
 void            cmostime(struct rtcdate *r);
@@ -118,7 +118,7 @@ void            setproc(struct proc*);
 void            sleep(void*, struct spinlock*);
 void            userinit(void);
 int             wait(void);
-void            wakeup(void*);
+int            wakeup(void*);
 void            yield(void);
 int             setnice(int,int);
 
@@ -168,7 +168,7 @@ extern struct spinlock tickslock;
 
 // uart.c
 void            uartinit(void);
-void            uartintr(void);
+int            uartintr(void);
 void            uartputc(int);
 
 // vm.c

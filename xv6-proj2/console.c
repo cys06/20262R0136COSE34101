@@ -188,10 +188,11 @@ struct {
 
 #define C(x)  ((x)-'@')  // Control-x
 
-void
+int
 consoleintr(int (*getc)(void))
 {
   int c, doprocdump = 0;
+  int rela_chan = 0;
 
   acquire(&cons.lock);
   while((c = getc()) >= 0){
@@ -220,7 +221,8 @@ consoleintr(int (*getc)(void))
         consputc(c);
         if(c == '\n' || c == C('D') || input.e == input.r+INPUT_BUF){
           input.w = input.e;
-          wakeup(&input.r);
+          if(wakeup(&input.r))
+		  rela_chan = 1;
         }
       }
       break;
@@ -230,6 +232,7 @@ consoleintr(int (*getc)(void))
   if(doprocdump) {
     procdump();  // now call procdump() wo. cons.lock held
   }
+  return rela_chan;
 }
 
 int
