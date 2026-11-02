@@ -53,7 +53,7 @@ trap(struct trapframe *tf)
     if(cpuid() == 0){
       acquire(&tickslock);
       ticks++;
-      wakeup(&ticks);
+      rela_chan = wakeup(&ticks);
       release(&tickslock);
     }
     lapiceoi();
