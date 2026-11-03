@@ -551,27 +551,15 @@ wakeup1(void *chan)
 int
 wakeup(void *chan)
 {
-  struct proc *old_head;
-  struct proc *new_head;
   struct proc *curproc = myproc();
   int rela_chan = 0;
 
   acquire(&ptable.lock);
 
-  if(ready_queue.count > 0)
-	  old_head = ready_queue.queue[0];
-  else
-	  old_head = 0;
-
   wakeup1(chan);
 
-  if(ready_queue.count > 0)
-          new_head = ready_queue.queue[0];
-  else
-          new_head = 0;
-
-  if(new_head != 0 && new_head != old_head && curproc != 0 && curproc->state == RUNNING)
-	  if((new_head->priority < curproc->priority) || ((new_head->priority == curproc->priority) && (new_head->pid > curproc->pid)))
+  if(ready_queue.count > 0 && curproc != 0 && curproc->state == RUNNING)
+	  if((ready_queue.queue[0]->priority < curproc->priority) || ((ready_queue.queue[0]->priority == curproc->priority) && (ready_queue.queue[0]->pid > curproc->pid)))
 		  rela_chan = 1;
 
   release(&ptable.lock);
@@ -610,7 +598,7 @@ kill(int pid)
         ready_queue.queue[i + 1] = p;
 	ready_queue.count++;
 
-	if(i + 1 == 0 && myproc() != 0){
+	if(i + 1 == 0){
 		if((p->priority < myproc()->priority) || ((p->priority == myproc()->priority) && (p->pid > myproc()->pid)))
 			rela_chan = 1;
       }
