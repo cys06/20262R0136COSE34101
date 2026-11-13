@@ -67,15 +67,24 @@ void
 kfree(char *v)
 {
   struct run *r;
+  uint pa = V2P(v);
 
   if((uint)v % PGSIZE || v < end || V2P(v) >= PHYSTOP)
     panic("kfree");
 
-  // Fill with junk to catch dangling refs.
-  memset(v, 1, PGSIZE);
-
   if(kmem.use_lock)
     acquire(&kmem.lock);
+
+  dec_refcount(pa);
+
+  if(get_refcount(pa) > 0){
+    if(kmem.use_lock)
+      release(&kmem.lock);
+    return;
+  }
+
+  memset(v, 1, PGSIZE);
+
   r = (struct run*)v;
   r->next = kmem.freelist;
   kmem.freelist = r;
@@ -104,6 +113,10 @@ kalloc(void)
 
   if(kmem.use_lock)
     release(&kmem.lock);
+
+  if(r)
+    inc_refcount(V2P(r));
+
   return (char*)r;
 }
 
