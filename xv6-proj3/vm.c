@@ -340,6 +340,8 @@ copyuvm(pde_t *pgdir, uint sz)
     *pte = pa | not_writable_flag;
 
   }
+  lcr3(V2P(pgdir));
+
   return d;
 
 bad:
@@ -392,10 +394,47 @@ void
 page_fault(void)
 {
   uint va = rcr2();
+  uint pa, flags, refcount, writable_flags;
+  pde_t *pgdir;
+  pte_t *pte;
+  char *mem;
+
   if(va < 0) {
     panic("Invalid access");
     return;
   }
+
+  pgdir = myproc()->pgdir;
+  pte = walkpgdir(pgdir, (void*)va, 0);
+
+  if(pte == 0){
+    myproc()->killed = 1;
+    return;
+  }
+
+  pa = PTE_ADDR(*pte);
+  flags = PTE_FLAGS(*pte);
+  refcount = get_refcount(pa);
+
+  if(refcount > 1){
+    if((mem = kalloc()) == 0){
+      myproc()->killed = 1;
+      return;
+    }
+
+    memmove(mem, (char*)P2V(pa), PGSIZE);
+
+    writable_flags = flags | PTE_W;
+    *pte = V2P(mem) | writable_flags;
+    
+    dec_refcount(pa);
+  }
+
+  else if(refcount == 1){
+    writable_flags = flags | PTE_W;
+    *pte = pa | writable_flags;
+  }
+  lcr3(V2P(pgdir));
 
   return;
 }
