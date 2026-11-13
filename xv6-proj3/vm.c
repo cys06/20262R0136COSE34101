@@ -317,8 +317,8 @@ copyuvm(pde_t *pgdir, uint sz)
 {
   pde_t *d;
   pte_t *pte;
-  uint pa, i, flags;
-  char *mem;
+  uint pa, i, flags, not_writable_flag;
+  
 
   if((d = setupkvm()) == 0)
     return 0;
@@ -329,13 +329,16 @@ copyuvm(pde_t *pgdir, uint sz)
       panic("copyuvm: page not present");
     pa = PTE_ADDR(*pte);
     flags = PTE_FLAGS(*pte);
-    if((mem = kalloc()) == 0)
-      goto bad;
-    memmove(mem, (char*)P2V(pa), PGSIZE);
-    if(mappages(d, (void*)i, PGSIZE, V2P(mem), flags) < 0) {
-      kfree(mem);
+
+    not_writable_flag = flags & ~PTE_W;
+    
+    if(mappages(d, (void*)i, PGSIZE, pa, not_writable_flag) < 0) {
       goto bad;
     }
+
+    inc_refcount(pa);
+    *pte = pa | not_writable_flag;
+
   }
   return d;
 
@@ -393,7 +396,7 @@ page_fault(void)
     panic("Invalid access");
     return;
   }
-  
+
   return;
 }
 

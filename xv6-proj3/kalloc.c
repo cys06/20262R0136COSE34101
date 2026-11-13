@@ -141,6 +141,8 @@ dec_refcount(uint pa)
   int refcount;
 
   refcount = pmem.refcount[pa >> PGSHIFT];
+  if(refcount == 0)
+	  return;
   refcount--;
   pmem.refcount[pa >> PGSHIFT] = refcount;
   
