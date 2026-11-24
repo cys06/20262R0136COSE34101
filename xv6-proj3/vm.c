@@ -399,7 +399,7 @@ page_fault(void)
   pte_t *pte;
   char *mem;
 
-  if(va < 0) {
+  if(va >= myproc()->sz || va >= KERNBASE) {
     panic("Invalid access");
     return;
   }
@@ -424,8 +424,7 @@ page_fault(void)
 
     memmove(mem, (char*)P2V(pa), PGSIZE);
 
-    writable_flags = flags | PTE_W;
-    *pte = V2P(mem) | writable_flags;
+    *pte = V2P(mem) | flags;
     
     dec_refcount(pa);
   }

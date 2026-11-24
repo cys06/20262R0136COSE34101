@@ -111,11 +111,11 @@ kalloc(void)
 
   pmem.num_free_pages--;
 
-  if(kmem.use_lock)
-    release(&kmem.lock);
-
   if(r)
     inc_refcount(V2P(r));
+
+  if(kmem.use_lock)
+    release(&kmem.lock);
 
   return (char*)r;
 }
