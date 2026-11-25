@@ -399,18 +399,14 @@ page_fault(void)
   pte_t *pte;
   char *mem;
 
-  if(va >= myproc()->sz || va >= KERNBASE) {
+  if(va < 0) {
     panic("Invalid access");
     return;
   }
 
   pgdir = myproc()->pgdir;
-  pte = walkpgdir(pgdir, (void*)va, 0);
-
-  if(pte == 0){
-    myproc()->killed = 1;
-    return;
-  }
+  if((pte = walkpgdir(pgdir, (void *)va, 0)) == 0)
+      panic("page_fault: pte should exist");
 
   pa = PTE_ADDR(*pte);
   flags = PTE_FLAGS(*pte);
