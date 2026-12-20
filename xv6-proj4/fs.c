@@ -432,8 +432,8 @@ bmap(struct inode *ip, uint bn)
 static void
 itrunc(struct inode *ip)
 {
-  int i, j, k;
-  struct buf *bp, *b2;
+  int i, j;
+  struct buf *bp, *bp2;
   uint *a, *b;
 
   for(i = 0; i < NDIRECT; i++){
@@ -456,19 +456,24 @@ itrunc(struct inode *ip)
   }
 
   if(ip->addrs[NDIRECT+1]){
-    bp = bread(ip->dev, ip->addrs[NDIRECT]);
+    bp = bread(ip->dev, ip->addrs[NDIRECT+1]);
     a = (uint*)bp->data;
-    for(j = 0; j < NINDIRECT; j++){
-      if(a[j]){
-        bp2 = bread(ip->dev, a[j]);
-	b = (uint*)bp->data;
-	for(k = 0; k < NINDIRECT; k++){
+    for(i = 0; i < NINDIRECT; i++){
+      if(a[i]){
+        bp2 = bread(ip->dev, a[i]);
+	b = (uint*)bp2->data;
+	for(j = 0; j < NINDIRECT; j++){
           if(b[j])
             bfree(ip->dev, b[j]);
-	brelse(bp);
+	}
+	brelse(bp2);
         bfree(ip->dev, a[i]);
       }
     }
+
+    brelse(bp);
+    bfree(ip->dev, ip->addrs[NDIRECT+1]);
+    ip->addrs[NDIRECT+1] = 0;
   }
 
   ip->size = 0;
